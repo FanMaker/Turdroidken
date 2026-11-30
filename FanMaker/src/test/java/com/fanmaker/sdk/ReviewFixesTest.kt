@@ -17,6 +17,16 @@ class ReviewFixesTest {
         assertFalse(ejectsToBrowser(opensANewWindow = true, isUserGesture = true, offFirstParty = false))
     }
 
+    // Found on the emulator (WebView 109, no profiles): after logout() the
+    // previous fan's session survived in the page's localStorage.
+    @Test
+    fun afterLogoutOnlyOurHttpsPageClearsItsStorage() {
+        assertTrue(shouldClearWebStorage(pending = true, url = "https://nux.fanmaker.work/", external = false))
+        assertFalse(shouldClearWebStorage(pending = false, url = "https://nux.fanmaker.work/", external = false))
+        assertFalse("not someone else's page", shouldClearWebStorage(pending = true, url = "https://example.com/", external = true))
+        assertFalse(shouldClearWebStorage(pending = true, url = "about:blank", external = false))
+    }
+
     @Test
     fun logoutExpiresOnlyOurOwnHostsCookies() {
         assertEquals(listOf("session", "nux_lang"), cookieNames("session=abc; nux_lang=en"))

@@ -296,6 +296,7 @@ class FanMakerSDKWebView : AppCompatActivity() {
             override fun onPageFinished(view: WebView?, url: String?) {
                 super.onPageFinished(view, url)
                 loadingFrame.visibility = FrameLayout.GONE
+                fanMakerSDK?.clearWebStorageIfPending(view, url)
             }
 
             override fun onReceivedError(view: WebView?, request: WebResourceRequest?, error: WebResourceError?) {
