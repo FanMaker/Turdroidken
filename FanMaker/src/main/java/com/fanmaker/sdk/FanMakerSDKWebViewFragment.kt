@@ -229,6 +229,7 @@ class FanMakerSDKWebViewFragment : Fragment() {
             override fun onPageFinished(view: WebView?, url: String?) {
                 super.onPageFinished(view, url)
                 loadingFrame.visibility = FrameLayout.GONE
+                fanMakerSDK?.clearWebStorageIfPending(view, url)
             }
 
             override fun shouldOverrideUrlLoading(view: WebView?, request: WebResourceRequest?): Boolean {

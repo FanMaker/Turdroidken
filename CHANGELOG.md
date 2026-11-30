@@ -12,7 +12,7 @@
 - The SDK compiles against API 36, and host apps must too: `androidx.browser`, which provides the Auth Tab, requires it. Apps updating on Google Play already target 36.
 
 #### Fixed
-- `logout()` on a WebView without profile support no longer clears the whole app's cookies and web storage, which signed the fan out of the host app's own webviews. It now clears only Fanmaker's hosts.
+- `logout()` on a WebView without profile support no longer clears the whole app's cookies and web storage, which signed the fan out of the host app's own webviews. It now clears only Fanmaker's hosts. Fanmaker's page clears its own stored session the next time it loads, since Android can't remove a single site's localStorage from outside.
 - Links a Fanmaker page opens in a new window (`target="_blank"`, `window.open`) to a host that isn't first-party open in the system browser when the fan tapped them; anything else loads in the webview, as in 4.0. Same-window taps stay in the webview, as in 4.0, so store checkouts and partner pages opened in place keep the fan's session. This replaces the 4.1.0 rule that sent same-window taps out too.
 - Stored identifiers come back on launch only while the fan has a session token, and only when the host passes none of its own; the first identifier a host sets in a launch replaces the restored set (the push token doesn't count). Restoring them on every launch signed the previous fan back in on a shared device, for hosts with no `logout()` call.
 - Closing a duplicate FanMaker screen (a second launch for a key that already has one open, e.g. a double tap) no longer crashes the app on destroy.

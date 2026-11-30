@@ -380,10 +380,32 @@ class FanMakerSDK(
                 // for every webview in the app. Clearing all of it signed the fan
                 // out of the host app's own webviews, so clear only our hosts.
                 clearOwnWebData(ownHosts)
+                // deleteOrigin does not reach localStorage, where Fanmaker's page
+                // keeps the fan's session, and nothing else can clear it per site
+                // from outside. The page clears its own on its next load.
+                clearsWebStorageOnNextLoad = true
                 Log.i("FanMakerSDK", "logged out: identifiers, session token and our hosts' web data cleared")
                 completion?.invoke()
             }
         }
+    }
+
+    /** Set by logout() without WebView profiles; see [clearWebStorageIfPending]. Persisted. */
+    internal var clearsWebStorageOnNextLoad: Boolean
+        get() = ::fanMakerSharedPreferences.isInitialized && fanMakerSharedPreferences.getBoolean(KEY_CLEAR_WEB_STORAGE, false)
+        set(value) { if (::fanMakerSharedPreferences.isInitialized) fanMakerSharedPreferences.putBoolean(KEY_CLEAR_WEB_STORAGE, value) }
+
+    /**
+     * Called when a page finishes loading in the SDK webview. After a logout()
+     * without WebView profiles, the first Fanmaker page clears its own
+     * localStorage and sessionStorage (the signed-in fan lives there) and
+     * reloads, so it starts signed out. Only on one of our https hosts.
+     */
+    internal fun clearWebStorageIfPending(view: WebView?, url: String?) {
+        if (view == null || !shouldClearWebStorage(clearsWebStorageOnNextLoad, url, url?.let { isExternalWebUrl(it) } ?: true)) return
+        clearsWebStorageOnNextLoad = false
+        Log.i("FanMakerSDK", "clearing the page's web storage after logout")
+        view.evaluateJavascript("try { localStorage.clear(); sessionStorage.clear(); } catch (e) {}") { view.reload() }
     }
 
     /**
@@ -1091,6 +1113,7 @@ class FanMakerSDK(
         private const val KEY_PUSH_TOKEN = "identifier_push_notification_token"
         private const val KEY_ARBITRARY_IDENTIFIERS = "identifier_arbitrary"
         private const val KEY_DEEP_LINK = "pending_deep_link"
+        private const val KEY_CLEAR_WEB_STORAGE = "clear_web_storage_on_next_load"
         private const val KEY_DEEP_LINK_AT = "pending_deep_link_queued_at"
         // Long enough to survive a cold start from a push tap, short enough
         // that a destination nobody opened does not resurface later.
@@ -1256,3 +1279,7 @@ internal fun expiringCookies(name: String, host: String): List<String> = listOf(
     "$name=; Max-Age=0; Path=/",
     "$name=; Max-Age=0; Path=/; Domain=$host"
 )
+
+/** Whether a finished page load should clear its web storage after a logout. */
+internal fun shouldClearWebStorage(pending: Boolean, url: String?, external: Boolean): Boolean =
+    pending && url != null && url.startsWith("https://") && !external
